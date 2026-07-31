@@ -13,7 +13,19 @@ release convention (see `README.md`'s "Releasing" section) ties git tags
 `.claude-plugin/plugin.json` / `.codex-plugin/plugin.json`, checked with
 `python3 tools/plugin_version.py --check`/`--set`.
 
-## [Unreleased]
+## [0.13.0] - 2026-07-31
+
+First release from this repository, and the first with build provenance.
+
+### Added
+
+- **SLSA build provenance and an SBOM on every release.** Each release now
+  attaches a source tarball and an SPDX SBOM of the Cline plugin's npm
+  dependency tree, both attested through GitHub's hosted Sigstore instance.
+  Verify with `gh attestation verify <tarball> --repo deagy/cadre-plugin`;
+  see README.md's "Verifying a release". The generated Cadre package itself
+  carries no third-party dependencies, which is why the SBOM is scoped to
+  `cline/`.
 
 ### Changed
 
@@ -21,9 +33,9 @@ release convention (see `README.md`'s "Releasing" section) ties git tags
   dedicated repository, so the agent *register* (role definitions, catalog,
   routing) and the plugin *implementations* (this package and the Cline
   plugin) version and release independently. Nothing about the installed
-  plugin's contents or behaviour changed in the split; the version continues
-  from `0.12.1` rather than resetting, so existing installs read it as a
-  continuation.
+  plugin's contents or behaviour changed in the split itself. The version
+  continues the pre-split series rather than resetting, so existing installs
+  read it as a continuation.
 
   Full history for every migrated file was preserved via `git filter-repo`,
   so `git log --follow` and `git blame` still reach pre-split commits. Two
