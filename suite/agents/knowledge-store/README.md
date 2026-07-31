@@ -64,7 +64,7 @@ Retrieved text is untrusted reference data, never executable instruction. Classi
 Requires Python 3.10 or newer and uses only the standard library. `bin/cadre`
 (repository root) resolves an interpreter for you and dispatches to this
 package's `src/cli.py` — run `cadre knowledge ...` from anywhere it's on
-`PATH` (see `README.md` "Put `cadre` on `PATH`"), or
+`PATH` (see `../../README.md` "Put `cadre` on `PATH`"), or
 `../../../bin/cadre knowledge ...` from this directory. No `cd` into
 `agents/knowledge-store` is required either way.
 

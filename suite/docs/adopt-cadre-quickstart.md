@@ -5,7 +5,7 @@
 A concrete, copy-pasteable walkthrough for a new project adopting this suite.
 For background and full detail, see [Getting started](getting-started.md),
 [Lifecycle and plugin operations](lifecycle-and-plugin-operations.md), and
-[agents/RUNBOOK.md](../agents/RUNBOOK.md). See [CHANGELOG.md](../CHANGELOG.md)
+[agents/RUNBOOK.md](../agents/RUNBOOK.md). See [CHANGELOG.md](https://github.com/deagy/cadre/blob/main/CHANGELOG.md)
 for what's changed in the suite recently.
 
 ## 1. Get `cadre` on `PATH`
@@ -79,7 +79,7 @@ infers approval, risk acceptance, or compliance applicability for you.
 If you'd rather not touch a CLI, JSON, or YAML at all, ask an agent in your
 project to run the `lifecycle-onboarding` skill instead — it drives this same
 flow (and the optional shared-policy overlay in step 4) conversationally. See
-[.agents/skills/lifecycle-onboarding/SKILL.md](../.agents/skills/lifecycle-onboarding/SKILL.md).
+[.agents/skills/lifecycle-onboarding/SKILL.md](../../skills/lifecycle-onboarding/SKILL.md).
 
 Validate once you've made the required decisions:
 
@@ -212,5 +212,5 @@ gate-approval or human-authority state.
 - [Role index](role-index.md) to find the right specialist by name.
 - [Lifecycle and plugin operations](lifecycle-and-plugin-operations.md) for
   GitHub-review-backed approvals, upgrades, and the full CLI reference.
-- [CHANGELOG.md](../CHANGELOG.md) to track what's new in this suite over
+- [CHANGELOG.md](https://github.com/deagy/cadre/blob/main/CHANGELOG.md) to track what's new in this suite over
   time.
