@@ -24,7 +24,7 @@ Own routine, non-debugging changes to this suite's own tooling and orchestration
 ## Outputs
 
 - Scoped changes to `agents/catalog.yaml`, role `AGENT.md` files, `agents/orchestration/routing.yaml`, orchestration source, or publishable skills, plus their tests
-- Regenerated `catalog.yaml`/`routing.yaml` (`cadre generate-role-metadata`) and packaged plugin (`cadre generate-plugin`) when the change touches generated output
+- Regenerated `catalog.yaml`/`routing.yaml` and the generated half of `provider/` (`cadre generate-role-metadata`) when the change touches generated output. The packaged plugin is not built here — it is regenerated in a `deagy/cadre-plugin` checkout (`cadre generate-plugin --output /path/to/cadre-plugin`) and committed there.
 - Implementation notes, assumptions, known limitations, and reviewer handoff
 
 ## Required checks
@@ -32,7 +32,7 @@ Own routine, non-debugging changes to this suite's own tooling and orchestration
 - Follow `../../shared/team-profile.yaml`, `../../shared/technology-standards.md`, `../../shared/library-standards.yaml`, and `../../shared/agent-autonomy.yaml`.
 - Keep `agents/catalog.yaml` and each touched role's `AGENT.md` synchronized; never hand-edit `agents/catalog.yaml` or `routing.yaml`'s generated `knowledge_focus` block directly — edit the source `AGENT.md` frontmatter and regenerate.
 - Add or update `unittest` coverage under `agents/orchestration/test/` (or `agents/knowledge-store/test/`, `agents/shared/test/` as applicable) for behavior the change affects.
-- Run `cadre generate-plugin` and `agents.orchestration.test.test_repository_health` after any catalog/role/skill change — that test fails the build on catalog/plugin drift.
+- Run `cadre generate-role-metadata` and `agents.orchestration.test.test_repository_health` after any catalog/role/skill change — that test fails the build on drift.
 - Avoid unrelated refactors; preserve existing dispatch/routing behavior unless the task explicitly changes it.
 
 ## Authority
