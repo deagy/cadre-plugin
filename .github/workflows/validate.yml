@@ -34,8 +34,15 @@ jobs:
         run: |
           set -eu
           ref=$(grep -v '^[[:space:]]*#' cadre-ref.txt | grep -v '^[[:space:]]*$' | head -1 | tr -d '[:space:]')
-          if [ -z "$ref" ]; then
-            echo "cadre-ref.txt does not name a revision" >&2
+          # This ref is checked out and its code is *executed* below, so it must
+          # be an immutable full commit SHA. A branch or tag could be moved
+          # after review, turning the drift guard into an arbitrary-code-
+          # execution path that also silently blesses whatever it points at.
+          case "$ref" in
+            *[!0-9a-f]* | "") echo "cadre-ref.txt must name a full 40-hex commit SHA, got: $ref" >&2; exit 1 ;;
+          esac
+          if [ ${#ref} -ne 40 ]; then
+            echo "cadre-ref.txt must name a full 40-hex commit SHA, got: $ref" >&2
             exit 1
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
@@ -69,6 +76,11 @@ jobs:
       # Both plugin manifests must agree on one valid semver version. release.yml
       # tags off this same value once a bump lands on main.
       - run: python -B tools/plugin_version.py --check
+      # The manifests are hand-authored package assets, deliberately outside
+      # the generated set the drift check compares, so these tests are the only
+      # guard on set_version()'s all-or-nothing write and on the role count the
+      # manifests advertise.
+      - run: python -B -m unittest discover -s tools -p "test_*.py" -v
 
   cline-plugin:
     runs-on: ubuntu-latest
@@ -84,6 +96,17 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Grounding check for the register's agents/runner-capabilities.json,
+      # which declares that Cline gets no tools/sandbox_mode grant. It lived in
+      # the register until the plugin split moved this source out of it; keep
+      # it honest here, where the code actually is.
+      - name: Cline plugin declares no capability grant
+        run: |
+          set -eu
+          if grep -q "CAPABILITY_PROFILES\|runner-capabilities" index.ts; then
+            echo "index.ts reads a capability grant; runner-capabilities.json says Cline has none" >&2
+            exit 1
+          fi
       # Pinned to the version this plugin's known-limitation note (README/RUNBOOK) is
       # scoped to; bump deliberately, not implicitly via an unpinned `latest` install.
       - run: npm install -g cline@3.0.46
