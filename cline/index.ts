@@ -9,13 +9,20 @@ import { safeJsonStringify } from "@cline/shared";
 const execFileAsync = promisify(execFile);
 
 // Resolved from this module's own location, not the target workspace: the
-// `cadre` CLI lives at <this plugin's checkout>/bin/cadre regardless of which
+// `cadre` CLI lives at <this repository's root>/bin/cadre regardless of which
 // project's rootPath the tool is invoked against. Resolving it relative to
 // rootPath instead (as a bare "./bin/cadre" with `cwd: rootPath`) only works
 // when rootPath happens to be this repository itself, and fails closed with
 // ENOENT in every other consumer project.
+//
+// One level up, not two: this plugin sits at cline/ in the plugin repository,
+// whose root *is* the packaged Cadre plugin, so bin/cadre is its sibling. (It
+// was two levels before the split, when this lived at plugins/cline/ in the
+// register repository and reached that repository's own source CLI.) The
+// packaged wrapper exposes `select` and resolves its suite/ runtime relative
+// to itself, so this needs no source checkout.
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
-const CADRE_BIN = path.resolve(PLUGIN_DIR, "..", "..", "bin", "cadre");
+const CADRE_BIN = path.resolve(PLUGIN_DIR, "..", "bin", "cadre");
 
 const AgentsSelectInputSchema = z.object({
   task: z

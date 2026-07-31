@@ -8,7 +8,7 @@
       "name": "cadre",
       "source": {
         "source": "local",
-        "path": "./plugins/cadre"
+        "path": "./"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "cadre",
-      "source": "./plugins/cadre"
+      "source": "./"
     }
   ]
 }

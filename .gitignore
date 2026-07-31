@@ -1,0 +1,8 @@
+# Node/TypeScript build artifacts for cline/ (this repository's Cline CLI plugin).
+node_modules/
+cline/dist/
+cline/*.tsbuildinfo
+
+# Python bytecode from tools/.
+__pycache__/
+*.py[cod]
