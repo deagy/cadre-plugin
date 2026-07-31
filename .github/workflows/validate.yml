@@ -1,0 +1,167 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The cross-repository drift guard. Everything under skills/, agents/,
+  # codex-agents/, suite/, agent-catalog.json and bin/ is generated from
+  # deagy/cadre; this job regenerates it from the exact register revision
+  # pinned in cadre-ref.txt and fails if the committed tree differs. It is the
+  # same `generate-plugin --check` guard that ran inside the single repository
+  # before the split, just pointed across the checkout boundary via --output.
+  #
+  # Picking up register changes is therefore always deliberate: bump
+  # cadre-ref.txt and commit the regenerated diff in the same PR.
+  generated-content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AGENTIC_SDLC_BIN: ${{ github.workspace }}/.dependencies/agentic-sdlc/bin/agentic-sdlc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the pinned register revision
+        id: register
+        run: |
+          set -eu
+          ref=$(grep -v '^[[:space:]]*#' cadre-ref.txt | grep -v '^[[:space:]]*$' | head -1 | tr -d '[:space:]')
+          if [ -z "$ref" ]; then
+            echo "cadre-ref.txt does not name a revision" >&2
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: deagy/cadre
+          ref: ${{ steps.register.outputs.ref }}
+          path: .dependencies/cadre
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: deagy/agentic-sdlc
+          ref: v0.3.0
+          path: .dependencies/agentic-sdlc
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+      # generate-plugin reads the register's git index (git ls-files) to decide
+      # what to package, so the register checkout must be a real repository --
+      # which actions/checkout gives us -- not an exported tree.
+      - name: Check generated content against the pinned register revision
+        run: ./.dependencies/cadre/bin/cadre generate-plugin --check --output "$GITHUB_WORKSPACE"
+
+  plugin-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+      # Both plugin manifests must agree on one valid semver version. release.yml
+      # tags off this same value once a bump lands on main.
+      - run: python -B tools/plugin_version.py --check
+
+  cline-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Pinned to the version this plugin's known-limitation note (README/RUNBOOK) is
+      # scoped to; bump deliberately, not implicitly via an unpinned `latest` install.
+      - run: npm install -g cline@3.0.46
+      # Real install/uninstall smoke test against the packaged plugin source,
+      # catching manifest/packaging regressions rather than relying on doc-trust.
+      #
+      # `cline plugin install` logs a non-fatal `mcpSyncFailures` entry when its
+      # own sandboxed MCP-sync subprocess can't find a file under its installed
+      # package tree; that has been observed to coincide with cline's global npm
+      # binary transiently disappearing immediately afterward (an orphaned `npm
+      # update cline` process shows up in job cleanup logs), breaking the very
+      # next `cline` invocation with "command not found" -- an upstream
+      # packaging/self-repair race, not a regression in this repository.
+      # Reinstalling immediately on top of that in-flight background process
+      # only trades one race for another (`npm error ENOTEMPTY ... rename
+      # .../node_modules/cline -> .../node_modules/.cline-*`, two npm
+      # processes fighting over the same directory) -- so wait for the
+      # binary to reappear on its own first, and only reinstall, patiently
+      # retrying through any such collision, if it genuinely doesn't.
+      - name: cline plugin install (self-healing retry)
+        run: |
+          set -eu
+          wait_for_cline() {
+            for i in 1 2 3 4 5 6; do
+              command -v cline >/dev/null 2>&1 && return 0
+              sleep 5
+            done
+            return 1
+          }
+          reinstall_cline() {
+            for i in 1 2 3; do
+              npm install -g cline@3.0.46 && return 0
+              echo "reinstall attempt $i failed, likely racing cline's own background self-repair; waiting" >&2
+              sleep 10
+            done
+            return 1
+          }
+          for attempt in 1 2 3; do
+            if wait_for_cline && cline plugin install --json "$GITHUB_WORKSPACE/cline"; then
+              exit 0
+            fi
+            echo "attempt $attempt: cline plugin install failed; attempting reinstall" >&2
+            reinstall_cline || true
+          done
+          exit 1
+      - name: cline plugin uninstall (self-healing retry)
+        run: |
+          set -eu
+          wait_for_cline() {
+            for i in 1 2 3 4 5 6; do
+              command -v cline >/dev/null 2>&1 && return 0
+              sleep 5
+            done
+            return 1
+          }
+          reinstall_cline() {
+            for i in 1 2 3; do
+              npm install -g cline@3.0.46 && return 0
+              echo "reinstall attempt $i failed, likely racing cline's own background self-repair; waiting" >&2
+              sleep 10
+            done
+            return 1
+          }
+          for attempt in 1 2 3; do
+            if wait_for_cline && cline plugin uninstall @deagy/cadre-cline-plugin --json; then
+              exit 0
+            fi
+            echo "attempt $attempt: cline plugin uninstall failed; attempting reinstall" >&2
+            reinstall_cline || true
+          done
+          exit 1
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: >
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+          detect --redact --source /repo

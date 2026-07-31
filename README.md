@@ -1,29 +1,37 @@
 # Cadre plugin
 
-This self-contained plugin packages the repository's 70 specialist roles, nine
-suite skills, orchestration runtime, knowledge-store runtime, and its external
-Agentic SDLC provider (`provider.json` is the versioned source of truth — see
-`version` and `kernel_compatibility` there rather than this prose). It does
-not contain the lifecycle kernel; that remains a separately versioned
-dependency.
+The installable Claude Code / Codex CLI distribution of **Cadre**: 70
+specialist roles, nine suite skills, the orchestration runtime, the
+knowledge-store runtime, and an external Agentic SDLC provider
+(`provider.json` is the versioned source of truth — see `version` and
+`kernel_compatibility` there rather than this prose). The package is
+self-contained: once installed it depends on no source checkout.
 
-The lifecycle kernel is maintained separately at
-[`deagy/agentic-sdlc`](https://github.com/deagy/agentic-sdlc) and is not
-installed as a Claude Code/Codex plugin — clone it and put its CLI on `PATH`
-(or set `AGENTIC_SDLC_BIN`), then install this repository's own marketplace:
+This repository is one of three:
+
+| Repository | Owns |
+| --- | --- |
+| [`deagy/cadre`](https://github.com/deagy/cadre) | The **register** — role definitions, catalog, routing, and the generator. The source of everything generated here. |
+| `deagy/cadre-plugin` (this repository) | The **plugin implementations** — the generated distribution above, plus the hand-authored package assets and the Cline plugin under `cline/`. |
+| [`deagy/agentic-sdlc`](https://github.com/deagy/agentic-sdlc) | The **lifecycle kernel** — G1–G10 gate schemas, run-record validation, gate authority. |
+
+This repository does not contain the lifecycle kernel; that remains a
+separately versioned dependency. It is not installed as a Claude Code/Codex
+plugin — clone it and put its CLI on `PATH` (or set `AGENTIC_SDLC_BIN`), then
+install this repository's own marketplace:
 
 ```sh
 git clone https://github.com/deagy/agentic-sdlc.git
 git -C agentic-sdlc checkout v0.3.0
 export AGENTIC_SDLC_BIN=/path/to/agentic-sdlc/bin/agentic-sdlc
-codex plugin marketplace add /path/to/cadre
+codex plugin marketplace add /path/to/cadre-plugin
 codex plugin add cadre@cadre-team
 ```
 
 For Claude Code:
 
 ```text
-/plugin marketplace add /path/to/cadre
+/plugin marketplace add /path/to/cadre-plugin
 /plugin install cadre@cadre-team
 ```
 
@@ -89,11 +97,36 @@ Claude Code discovers `agents/*.md` directly from the plugin.
 ## Regeneration
 
 Everything under `skills/`, `agents/`, `codex-agents/`, `suite/`,
-`agent-catalog.json`, and `bin/cadre` is generated from tracked source:
+`agent-catalog.json`, and `bin/cadre` is **generated** from
+[`deagy/cadre`](https://github.com/deagy/cadre) and must never be hand-edited
+here — edit the role or skill in the register repository and regenerate:
 
 ```sh
-cadre generate-plugin
+git clone https://github.com/deagy/cadre.git
+git -C cadre checkout <released-tag>
+cadre/bin/cadre generate-plugin --output /path/to/cadre-plugin
 ```
 
-`provider.json`, `profiles/`, and `extensions/` are maintained as provider
-contracts. Repository health tests fail when generated content drifts.
+`.github/workflows/validate.yml` runs the same command with `--check` against
+the tag pinned in `cadre-ref.txt` and fails on any drift, so this repository's
+committed content always corresponds to exactly one register revision. Picking
+up register changes is a deliberate act: bump `cadre-ref.txt` and commit the
+regenerated diff.
+
+Everything else is hand-authored here and is never touched by regeneration:
+`README.md` (which the generator reads as the source of `suite/README.md`),
+`provider.json`, `profiles/`, `extensions/`, the two plugin manifests under
+`.claude-plugin/` and `.codex-plugin/`, the marketplace manifests, and the
+Cline plugin under `cline/`.
+
+## Releasing
+
+The version lives in both plugin manifests and they must always agree. Set
+them together:
+
+```sh
+python3 tools/plugin_version.py --set 0.13.0
+```
+
+`.github/workflows/release.yml` tags and publishes once that bump lands on
+`main`.

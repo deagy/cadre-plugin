@@ -1,9 +1,13 @@
 {
-  "name": "cadre",
+  "name": "cadre-plugin",
   "private": true,
   "cline": {
     "plugins": [
-      { "paths": ["plugins/cline/index.ts"] }
+      {
+        "paths": [
+          "cline/index.ts"
+        ]
+      }
     ]
   }
 }
