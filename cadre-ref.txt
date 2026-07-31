@@ -7,4 +7,4 @@
 #
 # To pick up register changes: update this ref and commit the regenerated diff
 # in the same pull request.
-PLACEHOLDER_REGISTER_REF
+42920b10af3b8db117d50eb419befef844bfc529
