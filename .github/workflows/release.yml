@@ -22,6 +22,10 @@ concurrency:
 
 permissions:
   contents: write
+  # attest-build-provenance mints a Sigstore certificate from the workflow's
+  # OIDC identity and records the attestation against this repository.
+  id-token: write
+  attestations: write
 
 jobs:
   tag-release:
@@ -37,6 +41,7 @@ jobs:
       - name: Verify manifests agree on a valid version
         run: python3 -B tools/plugin_version.py --check
       - name: Determine version and tag if new
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -45,6 +50,7 @@ jobs:
           tag="v${version}"
           if git rev-parse "refs/tags/${tag}" >/dev/null 2>&1; then
             echo "release: ${tag} already exists, nothing to do"
+            echo "created=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -52,3 +58,57 @@ jobs:
           git tag -a "${tag}" -m "Release ${tag}"
           git push origin "${tag}"
           gh release create "${tag}" --title "${tag}" --generate-notes
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      # Everything below only runs for a tag this run actually created, so a
+      # re-run against an existing release never re-attests it.
+      #
+      # Why this exists: installing this plugin puts 70 role-instruction files
+      # and a bin/cadre onto PATH at user scope in someone's agent session.
+      # Cloning gives commit integrity but says nothing about *which build*
+      # produced the content. team-profile.yaml in the register declares
+      # `cicd.artifact_signing: cosign keyless (Sigstore OIDC), sign once at
+      # build tier`; attest-build-provenance is that, using GitHub's hosted
+      # Sigstore instance so there is no signing key to manage or rotate.
+      - name: Build a release tarball
+        if: steps.tag.outputs.created == 'true'
+        run: |
+          set -eu
+          tarball="cadre-plugin-${{ steps.tag.outputs.tag }}.tar.gz"
+          # Exclude VCS metadata and any local install trees; ship exactly what
+          # a consumer would otherwise clone.
+          tar --exclude-vcs --exclude=node_modules --exclude=dist \
+              -czf "$tarball" --transform "s,^\.,cadre-plugin," .
+          echo "TARBALL=$tarball" >> "$GITHUB_ENV"
+
+      # The generated Cadre package is Python-stdlib and Markdown only; the
+      # plugin's entire third-party dependency surface is cline/'s npm tree,
+      # so that is what an SBOM here is actually about.
+      - name: Generate SBOM for the Cline plugin dependencies
+        if: steps.tag.outputs.created == 'true'
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: cline
+          format: spdx-json
+          artifact-name: cadre-plugin-cline-sbom.spdx.json
+          output-file: cadre-plugin-cline-sbom.spdx.json
+          upload-release-assets: false
+          upload-artifact: false
+
+      - name: Attest build provenance
+        if: steps.tag.outputs.created == 'true'
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: |
+            ${{ env.TARBALL }}
+            cadre-plugin-cline-sbom.spdx.json
+
+      - name: Attach artifacts to the release
+        if: steps.tag.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release upload "${{ steps.tag.outputs.tag }}" \
+            "$TARBALL" cadre-plugin-cline-sbom.spdx.json
