@@ -20,7 +20,7 @@ Use this index to choose the shortest useful path.
 | Approve/reject/request changes on a gate without touching a CLI | `lifecycle-review` skill — ask an agent to run it |
 | Work with lifecycle gates or plugins (direct CLI) | [Lifecycle and plugin operations](lifecycle-and-plugin-operations.md) |
 | Find a specialist role | [Role index](role-index.md) |
-| See what changed recently | [Changelog](../CHANGELOG.md) |
+| See what changed recently | [Changelog](https://github.com/deagy/cadre/blob/main/CHANGELOG.md) |
 | Browse roles by capability tier or lifecycle phase | [Capability index](capability-index.md) |
 | Browse this repository's skills | [Skills catalog](skills-catalog.md) |
 | Determine which runner (Claude Code / Codex CLI / Cline) is hosting a session | [Which runner am I in?](which-runner-am-i-in.md) |

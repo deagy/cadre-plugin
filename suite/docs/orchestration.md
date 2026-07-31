@@ -50,9 +50,9 @@ roles challenging or building on each other's findings before anyone
 synthesizes a result — a parallel review across code/infrastructure/pipeline/
 supply-chain surfaces, a cross-stack build split by layer, or a debugging
 investigation running competing hypotheses. For those cases, see
-[team-recipes.md](../.agents/skills/run-agent-orchestration/references/team-recipes.md)
+[team-recipes.md](../../skills/run-agent-orchestration/references/team-recipes.md)
 for named compositions and
-[runner-adapters.md](../.agents/skills/run-agent-orchestration/references/runner-adapters.md)
+[runner-adapters.md](../../skills/run-agent-orchestration/references/runner-adapters.md)
 for how each runner supports this: Claude Code has an experimental Agent Teams
 feature with peer-to-peer messaging; Codex CLI does not, and falls back to an
 ordinary parallel wave with the orchestrator performing synthesis itself.

@@ -10,7 +10,7 @@ peer-to-peer. Use this page to identify which runner is hosting the current
 session, then read the row of the second table that applies.
 
 The facts below are grounded in this repository's runner capability data —
-primarily [`.agents/skills/run-agent-orchestration/references/runner-adapters.md`](../.agents/skills/run-agent-orchestration/references/runner-adapters.md)
+primarily [`.agents/skills/run-agent-orchestration/references/runner-adapters.md`](../../skills/run-agent-orchestration/references/runner-adapters.md)
 (on `main`), cross-checked against the structured `agents/runner-capabilities.json`
 manifest introduced by the not-yet-merged `feature/idea-6-8-routing-overlay-capability-manifest`
 branch (PR #50). That manifest is not yet part of this checkout; treat any
@@ -66,7 +66,7 @@ runner does for you*:
   coordination is delegated to the team coordinator's own judgment rather
   than following `cadre select`'s `teams` field mechanically.
 
-See [runner-adapters.md](../.agents/skills/run-agent-orchestration/references/runner-adapters.md)
+See [runner-adapters.md](../../skills/run-agent-orchestration/references/runner-adapters.md)
 for the full detail behind every row above, including the exact upstream
 issue numbers, setup steps for the MCP dispatch server, and known
 authentication-mode caveats for Codex's `model` override.

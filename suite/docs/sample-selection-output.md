@@ -13,7 +13,7 @@ See the [glossary](terminology.md) for definitions of the terms used below
 knowledge focus, provenance, ...).
 
 The example below is `GOLDEN-CROSS-STACK-1` from the golden-corpus regression
-fixtures ([`agents/orchestration/test/fixtures/selection_golden_corpus.json`](../agents/orchestration/test/fixtures/selection_golden_corpus.json),
+fixtures ([`agents/orchestration/test/fixtures/selection_golden_corpus.json`](https://github.com/deagy/cadre/blob/main/agents/orchestration/test/fixtures/selection_golden_corpus.json),
 case id `CROSS-STACK-1`). It was chosen because it is a realistic, non-edge-case
 task that touches two stacks at once (frontend and backend) and triggers a
 named team recipe, which exercises most of the fields a reader will encounter
@@ -379,7 +379,7 @@ comment).
   `frontend` and `backend` matched. `communication_mode: "peer"` /
   `fallback: "orchestrator-relayed"` describe what's actually possible per
   runner — see
-  [runner-adapters.md](../.agents/skills/run-agent-orchestration/references/runner-adapters.md).
+  [runner-adapters.md](../../skills/run-agent-orchestration/references/runner-adapters.md).
 - **`lifecycle_tracking`** — `"integrated"` when the standalone Agentic SDLC
   executable is on `PATH` and recognizes this repository's lifecycle
   contract; `"standalone"` (with a `reason`) otherwise. This does not mean
