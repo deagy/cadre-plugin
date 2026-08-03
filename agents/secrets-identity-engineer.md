@@ -67,6 +67,15 @@ Identities and secrets are least-privilege, environment-scoped, auditable, rotat
 
 # Shared policy: roster/shared/team-profile.yaml
 
+# NOTE: files under roster/shared/ are embedded verbatim into every generated
+# role wrapper (Claude Code + Codex, 71+ files) by generate_global_plugin.py,
+# including into a separately published public repository. Never add personal
+# names, emails, or other individual-identifying data here. Named human
+# approval/escalation authority belongs in a consuming project's own
+# local/untracked config or its agentic-sdlc lifecycle records, never here.
+# This file is optional: a project may have no team-profile.yaml at all (or an
+# emptied one), and roles should proceed on task-brief judgment when it's
+# absent rather than treating that as a defect.
 profile_version: 1
 status: active
 
@@ -202,7 +211,7 @@ version_policy:
 out_of_scope_standards:
   - description: compliance frameworks and evidence retention
     decision: no compliance framework currently applies to this internal tooling; explicitly declared out of scope by Product Owner (2026-07-26) rather than resolved
-    owner: Product Owner (Daniel Eagy)
+    owner: Product Owner
     review_by: 2027-01-26
     scope_note: >
       This exception covers named regulatory/accreditation frameworks only
