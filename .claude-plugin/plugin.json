@@ -1,8 +1,8 @@
 {
   "name": "cadre",
   "displayName": "Cadre",
-  "version": "0.13.0",
-  "description": "System-wide access to this repository's secure cloud agent suite: 70 specialist roles, orchestration skills, and the shared knowledge store, reachable from any project once installed at global scope.",
+  "version": "0.13.1",
+  "description": "System-wide access to this repository's secure cloud agent suite: 71 specialist roles, orchestration skills, and the shared knowledge store, reachable from any project once installed at global scope.",
   "author": {
     "name": "Cadre maintainers",
     "url": "https://github.com/deagy/cadre"
