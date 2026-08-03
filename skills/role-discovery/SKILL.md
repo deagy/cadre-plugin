@@ -3,7 +3,7 @@ name: role-discovery
 description: Conversationally help a new or occasional user figure out which of this repository's 71 specialist roles fit their task, and how to phrase a real `cadre select` call. Use when a user asks "which agent should I use," "who does X kind of work," "what role fits this task," or seems unsure how the role catalog or routing works.
 ---
 
-> Packaged suite note: when the current project has no local `agents/` tree, resolve suite files under `../../suite/agents/` relative to this `SKILL.md`. The packaged plugin is self-contained; do not look for the source checkout.
+> Packaged suite note: when the current project has no local `roster/` tree, resolve suite files under `../../suite/roster/` relative to this `SKILL.md`. The packaged plugin is self-contained; do not look for the source checkout.
 
 
 # Role Discovery
@@ -17,8 +17,8 @@ next."
 
 This skill is a conversational **front end**, not a second selector. The
 only authoritative, deterministic answer is `cadre select` itself
-(`agents/orchestration/src/select_agents.py`, driven by
-`agents/orchestration/routing.yaml`). Never present a role you name in
+(`roster/orchestration/src/select_agents.py`, driven by
+`roster/orchestration/routing.yaml`). Never present a role you name in
 conversation as final — always frame it as "this looks like the
 `<route-id>` route, primary role `<role>`; run `cadre select` to confirm and
 get the full plan (reviewers, support, gates)." If your read of the catalog
@@ -27,9 +27,9 @@ every time.
 
 ## Step 1 — Read the ground truth first
 
-Before saying anything about roles, read the current `agents/catalog.yaml`
+Before saying anything about roles, read the current `roster/catalog.yaml`
 (role inventory: `phase`, `capability`, `definition` path) and
-`agents/orchestration/routing.yaml` (the `routes` list: `id`, `paths`,
+`roster/orchestration/routing.yaml` (the `routes` list: `id`, `paths`,
 `keywords`, `primary`/`reviewers`/`support`, `quality_gates`). Do this every
 time — do not rely on role names or routes from your own memory or from an
 earlier conversation, since both files are the single source of truth and
@@ -71,10 +71,10 @@ Once you have enough detail, look for a matching entry in
 `paths` glob, or does the described work match a route's `keywords`? State
 the match plainly, for example:
 
-> This sounds like the `backend` route (`agents/orchestration/routing.yaml`)
+> This sounds like the `backend` route (`roster/orchestration/routing.yaml`)
 > — it matches on `**/*.go` and keywords like "api", "service
 > implementation", "migration". Primary role: `backend-engineer`
-> (`agents/engineering/backend-engineer/AGENT.md`, phase `build`).
+> (`roster/engineering/backend-engineer/AGENT.md`, phase `build`).
 > Reviewers: `test-engineer`, `code-reviewer`.
 
 If the description spans more than one route (e.g. a change that touches
@@ -106,7 +106,7 @@ against the live files before repeating them, since routing evolves):
   primary `technical-writer`.
 
 Don't invent a role, phase, or capability that isn't actually present in
-`agents/catalog.yaml` — if you are not sure a name is real, re-read the
+`roster/catalog.yaml` — if you are not sure a name is real, re-read the
 file rather than guessing from a plausible-sounding pattern.
 
 ## Step 4 — Hand them a real command, not just a name
@@ -146,7 +146,7 @@ selection execution, knowledge retrieval, staged dispatch, and result
 consolidation — do not duplicate that skill's dispatch-wave or
 result-consolidation instructions here. If the user just wants to read a
 role's own authority/inputs/outputs before deciding, point them at that
-role's `AGENT.md` under `agents/<phase>/<role>/AGENT.md` directly (and
+role's `AGENT.md` under `roster/<phase>/<role>/AGENT.md` directly (and
 `docs/role-index.md` if present, as a browsable overview across all of
 them).
 
@@ -158,6 +158,6 @@ them).
   actually run; describe your read of the catalog as a well-grounded guess
   that the real command will confirm or correct.
 - If the user seems to want the full reference instead of a conversation
-  (e.g. "just show me every role"), point them at `agents/catalog.yaml` and
+  (e.g. "just show me every role"), point them at `roster/catalog.yaml` and
   `docs/role-index.md` directly rather than pasting the whole list into
   chat.
