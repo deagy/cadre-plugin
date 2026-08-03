@@ -76,6 +76,15 @@ independent review.
 
 # Shared policy: roster/shared/team-profile.yaml
 
+# NOTE: files under roster/shared/ are embedded verbatim into every generated
+# role wrapper (Claude Code + Codex, 71+ files) by generate_global_plugin.py,
+# including into a separately published public repository. Never add personal
+# names, emails, or other individual-identifying data here. Named human
+# approval/escalation authority belongs in a consuming project's own
+# local/untracked config or its agentic-sdlc lifecycle records, never here.
+# This file is optional: a project may have no team-profile.yaml at all (or an
+# emptied one), and roles should proceed on task-brief judgment when it's
+# absent rather than treating that as a defect.
 profile_version: 1
 status: active
 
