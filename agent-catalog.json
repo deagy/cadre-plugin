@@ -449,6 +449,15 @@
       ],
       "definition": "suite/agents/authority/product-owner-aide/AGENT.md"
     },
+    "quantum-timing-assurance-engineer": {
+      "phase": "security",
+      "kind": "author",
+      "capabilities": [
+        "author",
+        "dispatch"
+      ],
+      "definition": "suite/agents/security/quantum-timing-assurance-engineer/AGENT.md"
+    },
     "red-team": {
       "phase": "verify",
       "kind": "author",
