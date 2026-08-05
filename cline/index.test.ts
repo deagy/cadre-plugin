@@ -40,11 +40,11 @@ function findTool(tools: AgentTool[], name: string): AgentTool {
 }
 
 describe("cadre plugin", () => {
-  it("declares the tools capability and registers exactly one tool: agents_select", async () => {
+  it("declares the tools capability and registers two tools: agents_select and agents_get_definition", async () => {
     expect(plugin.manifest.capabilities).toEqual(["tools"]);
 
     const tools = await registerTools(REPO_ROOT);
-    expect(tools.map((t) => t.name)).toEqual(["agents_select"]);
+    expect(tools.map((t) => t.name)).toEqual(["agents_select", "agents_get_definition"]);
     expect(tools[0].description).toMatch(/plan only/i);
     expect(tools[0].description).toMatch(/never invokes agents/i);
     // The Cline plugin API has no spawn/team primitive available to a
@@ -53,6 +53,9 @@ describe("cadre plugin", () => {
     // dispatches anything.
     expect(tools[0].description).toMatch(/cannot.*dispatch/i);
     expect(tools[0].description).toMatch(/runner-adapters\.md/);
+    // The second tool provides role definitions for manual dispatch.
+    expect(tools[1].description).toMatch(/AGENT\.md/i);
+    expect(tools[1].description).toMatch(/spawn_agent|team_spawn_teammate/i);
   });
 
   it("agents_select returns a real dispatch plan for this repository", async () => {
@@ -204,5 +207,81 @@ describe("cadre plugin", () => {
     // sanitizeToolResult re-parses through JSON, which strips functions,
     // symbols, and undefined values. The result must be a plain object.
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+  });
+
+  describe("agents_get_definition", () => {
+    it("returns the full AGENT.md for a known role", async () => {
+      const tools = await registerTools(REPO_ROOT);
+      const tool = findTool(tools, "agents_get_definition");
+
+      const result = (await tool.execute(
+        { roleId: "frontend-engineer" },
+        {} as never,
+      )) as Record<string, unknown>;
+
+      expect(result.error).toBeUndefined();
+      expect(result.roleId).toBe("frontend-engineer");
+      expect(typeof result.definition).toBe("string");
+      // The definition should include the frontmatter and role body.
+      expect(result.definition).toContain("name: frontend-engineer");
+      expect(result.definition).toContain("# Role: frontend-engineer");
+    });
+
+    it("returns an error for a non-existent role", async () => {
+      const tools = await registerTools(REPO_ROOT);
+      const tool = findTool(tools, "agents_get_definition");
+
+      const result = (await tool.execute(
+        { roleId: "nonexistent-role-xyz" },
+        {} as never,
+      )) as Record<string, unknown>;
+
+      expect(result.error).toBeDefined();
+      expect(result.error).toContain("not found");
+      expect(result.definition).toBeUndefined();
+    });
+
+    it("rejects roleId with path traversal characters", async () => {
+      const tools = await registerTools(REPO_ROOT);
+      const tool = findTool(tools, "agents_get_definition");
+
+      const result = (await tool.execute(
+        { roleId: "../../../etc/passwd" },
+        {} as never,
+      )) as Record<string, unknown>;
+
+      expect(result.error).toBeDefined();
+      expect(result.error).toMatch(/invalid role id/i);
+      expect(result.definition).toBeUndefined();
+    });
+
+    it("rejects roleId with uppercase characters", async () => {
+      const tools = await registerTools(REPO_ROOT);
+      const tool = findTool(tools, "agents_get_definition");
+
+      const result = (await tool.execute(
+        { roleId: "Frontend-Engineer" },
+        {} as never,
+      )) as Record<string, unknown>;
+
+      expect(result.error).toBeDefined();
+      expect(result.error).toMatch(/invalid role id/i);
+      expect(result.definition).toBeUndefined();
+    });
+
+    it("returns a re-serializable result", async () => {
+      const tools = await registerTools(REPO_ROOT);
+      const tool = findTool(tools, "agents_get_definition");
+
+      const result = (await tool.execute(
+        { roleId: "code-reviewer" },
+        {} as never,
+      )) as Record<string, unknown>;
+
+      expect(() => JSON.stringify(result)).not.toThrow();
+      const reparsed = JSON.parse(JSON.stringify(result));
+      expect(reparsed.roleId).toBe("code-reviewer");
+      expect(typeof reparsed.definition).toBe("string");
+    });
   });
 });

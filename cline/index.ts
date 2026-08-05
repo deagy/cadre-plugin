@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { type AgentPlugin, createTool } from "@cline/sdk";
 import { safeJsonStringify } from "@cline/shared";
@@ -23,6 +24,11 @@ const execFileAsync = promisify(execFile);
 // to itself, so this needs no source checkout.
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
 const CADRE_BIN = path.resolve(PLUGIN_DIR, "..", "bin", "cadre");
+// The pre-generated per-role AGENT.md wrappers live alongside bin/ in the
+// plugin package. Resolved relative to this module so it works both from a
+// source checkout and from the installed plugin location under
+// ~/.cline/plugins/_installed/.../package/.
+const AGENTS_DIR = path.resolve(PLUGIN_DIR, "..", "agents");
 
 const AgentsSelectInputSchema = z.object({
   task: z
@@ -57,6 +63,20 @@ interface AgentsSelectError {
   stderr?: string;
 }
 
+const AgentsGetDefinitionInputSchema = z.object({
+  roleId: z
+    .string()
+    .describe("Agent role identifier (e.g. \"frontend-engineer\", \"code-reviewer\")."),
+});
+
+type AgentsGetDefinitionInput = z.infer<typeof AgentsGetDefinitionInputSchema>;
+
+interface AgentsGetDefinitionError {
+  error: string;
+}
+
+export type { AgentsGetDefinitionInput, AgentsGetDefinitionError };
+
 function buildSelectArgs(input: AgentsSelectInput, rootPath: string): string[] {
   const args = ["select", "--root", rootPath, "--task", input.task];
   if (input.files) args.push("--files", input.files);
@@ -71,6 +91,37 @@ type SetupFn = NonNullable<AgentPlugin["setup"]>;
 export type SetupApi = Parameters<SetupFn>[0];
 export type SetupContext = Parameters<SetupFn>[1];
 export type { AgentsSelectInput, AgentsSelectError };
+
+/**
+ * Read a single agent's AGENT.md from the plugin bundle.
+ * Returns the full markdown content (including frontmatter) so the caller can
+ * use it as a system prompt for spawn_agent or team_spawn_teammate.
+ */
+function readAgentDefinition(roleId: string): string | AgentsGetDefinitionError {
+  // Validate roleId — only lowercase alphanumeric and hyphens are allowed in
+  // our catalog, preventing path traversal via ".." or similar tricks.
+  if (!/^[a-z0-9-]+$/.test(roleId)) {
+    return {
+      error: `Invalid role ID "${roleId}": role IDs must be lowercase alphanumeric with hyphens only.`,
+    };
+  }
+  const filePath = path.join(AGENTS_DIR, `${roleId}.md`);
+  try {
+    return readFileSync(filePath, "utf-8");
+  } catch (err) {
+    const nodeErr = err as { code?: string };
+    if (nodeErr.code === "ENOENT") {
+      return {
+        error: `Agent definition not found for role "${roleId}". ` +
+          "The role may not exist in this plugin's catalog, or the catalog " +
+          "may be out of date. Use agents_select to discover available roles.",
+      };
+    }
+    return {
+      error: `Failed to read agent definition for "${roleId}": ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+}
 
 /**
  * Sanitize a tool result to ensure it is fully JSON-serializable without
@@ -103,8 +154,20 @@ const setup = (api: SetupApi, ctx: SetupContext) => {
         "session must dispatch manually: see the \"## Cline\" section of " +
         ".agents/skills/run-agent-orchestration/references/runner-adapters.md for the current manual-" +
         "injection workaround and /team limitations.",
-      inputSchema: AgentsSelectInputSchema,
-      execute: async (input: AgentsSelectInput): Promise<Record<string, unknown> | AgentsSelectError> => {
+      // Converted to plain JSON Schema with this plugin's own zod, rather than
+      // handed to createTool() as a raw ZodObject. createTool() only converts
+      // a Zod schema on its own via `instanceof ZodType`, checked against the
+      // *host's* bundled zod, not this plugin's. A Cline plugin runs in a
+      // separate installation from its host, so even a version-matching zod is
+      // a different module instance there — the instanceof check silently fails,
+      // the conversion is skipped, and the raw ZodObject (which has circular
+      // internal refs) is passed straight through as if it were already JSON
+      // Schema, breaking serialization of the tool declaration itself for every
+      // call. Converting here removes the dependency on that cross-realm check
+      // entirely.
+      inputSchema: z.toJSONSchema(AgentsSelectInputSchema),
+      execute: async (rawInput: unknown): Promise<Record<string, unknown> | AgentsSelectError> => {
+        const input = AgentsSelectInputSchema.parse(rawInput);
         if (!rootPath) {
           return {
             error:
@@ -127,6 +190,35 @@ const setup = (api: SetupApi, ctx: SetupContext) => {
             stderr: err.stderr,
           }) as AgentsSelectError;
         }
+      },
+    }),
+  );
+
+  // agents_get_definition — reads a role's AGENT.md from the plugin bundle
+  // so the orchestrator can use it as a system prompt for spawn_agent or
+  // team_spawn_teammate. This bridges the gap between "agents_select returned
+  // a plan naming roles" and "actually dispatching those roles on Cline where
+  // no spawn-by-role-name primitive exists."
+  api.registerTool(
+    createTool({
+      name: "agents_get_definition",
+      description:
+        "Retrieve the full AGENT.md definition for a specific role from this plugin's catalog. " +
+        "Use the roleId from an agents_select dispatch plan (e.g. \"frontend-engineer\", " +
+        "\"code-reviewer\"). Returns the complete markdown including frontmatter (name, description, " +
+        "tools, model, effort) and the role's system prompt body. The caller should pass this " +
+        "content as the systemPrompt when calling spawn_agent or team_spawn_teammate.",
+      inputSchema: z.toJSONSchema(AgentsGetDefinitionInputSchema),
+      execute: async (rawInput: unknown): Promise<Record<string, unknown> | AgentsGetDefinitionError> => {
+        const input = AgentsGetDefinitionInputSchema.parse(rawInput);
+        const result = readAgentDefinition(input.roleId);
+        if (typeof result === "string") {
+          return {
+            roleId: input.roleId,
+            definition: result,
+          };
+        }
+        return result;
       },
     }),
   );
